@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>ZavClient</AssemblyName>
+    <GenerateAssemblyInfo>False</GenerateAssemblyInfo>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>True</UseWindowsForms>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <PropertyGroup>
+    <LangVersion>12.0</LangVersion>
+    <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <PropertyGroup>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <RootNamespace />
+  </PropertyGroup>
+  <ItemGroup>
+    <None Remove="ZavClient.Assets.ZavLogo.png" />
+    <None Remove="ZavClient.Assets.ZavClient.ico" />
+    <None Remove="ZavClient.Assets.ZavBackground.png" />
+    <None Remove="ZavClient.Assets.ZavMenu-1.21.4.jar" />
+    <None Remove="ZavClient.Assets.ZavMenu-1.21.11.jar" />
+    <EmbeddedResource Include="ZavClient.Assets.ZavLogo.png" LogicalName="ZavClient.Assets.ZavLogo.png" />
+    <EmbeddedResource Include="ZavClient.Assets.ZavClient.ico" LogicalName="ZavClient.Assets.ZavClient.ico" />
+    <EmbeddedResource Include="..\..\Assets\ZavBackground.png" LogicalName="ZavClient.Assets.ZavBackground.png" />
+    <EmbeddedResource Include="ZavClient.Assets.ZavMenu-1.21.4.jar" LogicalName="ZavClient.Assets.ZavMenu-1.21.4.jar" />
+    <EmbeddedResource Include="ZavClient.Assets.ZavMenu-1.21.11.jar" LogicalName="ZavClient.Assets.ZavMenu-1.21.11.jar" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="Microsoft.Identity.Client">
+      <HintPath>..\Libraries\Microsoft.Identity.Client.dll</HintPath>
+    </Reference>
+    <Reference Include="CmlLib.Core.Commons">
+      <HintPath>..\Libraries\CmlLib.Core.Commons.dll</HintPath>
+    </Reference>
+    <Reference Include="CmlLib.Core">
+      <HintPath>..\Libraries\CmlLib.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="CmlLib.Core.Installer.Forge">
+      <HintPath>..\Libraries\CmlLib.Core.Installer.Forge.dll</HintPath>
+    </Reference>
+    <Reference Include="CmlLib.Core.Installer.NeoForge">
+      <HintPath>..\Libraries\CmlLib.Core.Installer.NeoForge.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

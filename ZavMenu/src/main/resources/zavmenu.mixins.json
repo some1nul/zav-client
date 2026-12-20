@@ -1,0 +1,21 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.zavclient.menu.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "refmap": "zavmenu-refmap.json",
+  "client": [
+    "TitleScreenMixin",
+    "GameMenuScreenMixin",
+    "InGameHudMixin",
+    "MinecraftClientAccessor",
+    "GameOptionsAccessor",
+    "ScreenBackgroundMixin",
+    "TitleScreenBackgroundMixin",
+    "ButtonWidgetMixin",
+    "MouseMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

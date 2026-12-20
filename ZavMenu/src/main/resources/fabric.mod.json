@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "zavmenu",
+  "version": "${version}",
+  "name": "Zav Client Menu",
+  "description": "Zav Client's in-game module menu and low-end performance controls.",
+  "authors": ["Zav Client"],
+  "contact": {},
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.zavclient.menu.ZavMenuMod"]
+  },
+  "mixins": ["zavmenu.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": ">=1.21.11 <1.22",
+    "java": ">=21"
+  }
+}
