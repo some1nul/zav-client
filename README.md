@@ -4,10 +4,9 @@ A Windows Minecraft Java launcher with the Zav dark/purple styling, a real in-ga
 
 ## What is included
 
-- Microsoft device-code sign-in for every user with their **own** Microsoft account.
-- A fixed public Minecraft Java Launcher registration is embedded in the source. There is no editable app ID and no personal Azure app in this repository.
-- Automatic offline mode when the launcher cannot reach Mojang. Selecting offline mode never removes the saved Microsoft session; the Microsoft button restores it without another sign-in.
-- Original launcher layout and controls. The editable Microsoft app ID field has been removed; everyone signs in with the fixed public Minecraft Java registration above.
+- Microsoft device-code sign-in uses the standard Minecraft Java Launcher registration, so every user signs in with their **own** account.
+- Automatic offline mode when the launcher cannot reach Mojang. Selecting offline mode preserves the saved Microsoft session; the Microsoft button restores it without another sign-in.
+- Original launcher layout with Overview, Installations, Modpacks, and Settings.
 - RAM allocation control in the Settings menu, saved to `%APPDATA%\.zavclient\settings.json` and applied the next time a game starts.
 - Optional CurseForge API key field in the same Settings window. CurseForge keys are DPAPI-encrypted for the current Windows user.
 - All released Minecraft Java versions from the Mojang manifest, plus a custom version field.
