@@ -45,6 +45,4 @@ gradle clean build --no-daemon
 
 Both are self-contained and do not need a .NET runtime installed.
 
-## Notes
 
-Stable 240 FPS is not guaranteed on low-end hardware such as an i5-9400H with MX150 graphics and 8 GB RAM. The menu can show and limit FPS; it cannot make the hardware render faster than it can.
