@@ -84,8 +84,6 @@ public sealed class MainForm : Form
 
 	private readonly Button windowClose = new Button();
 
-	private Image? backgroundImage;
-
 	private bool hasInternet = true;
 
 	private const int WM_NCLBUTTONDOWN = 0x00A1;
@@ -107,8 +105,8 @@ public sealed class MainForm : Form
 		base.StartPosition = FormStartPosition.CenterScreen;
 		MinimumSize = new Size(940, 620);
 		base.Size = new Size(1120, 740);
-		BackColor = Color.FromArgb(9, 11, 18);
-		base.FormBorderStyle = FormBorderStyle.None;
+		BackColor = Color.FromArgb(11, 14, 21);
+		base.FormBorderStyle = FormBorderStyle.Sizable;
 		ForeColor = Color.FromArgb(235, 239, 248);
 		Font = new Font("Segoe UI", 10f);
 		DoubleBuffered = true;
@@ -121,14 +119,6 @@ public sealed class MainForm : Form
 			using Image original = Image.FromStream(stream2);
 			brandLogo = new Bitmap(original);
 		}
-		using (Stream stream3 = typeof(MainForm).Assembly.GetManifestResourceStream("ZavClient.Assets.ZavBackground.png"))
-		{
-			if (stream3 != null)
-			{
-				using Image original = Image.FromStream(stream3);
-				backgroundImage = new Bitmap(original);
-			}
-		}
 		Directory.CreateDirectory(root);
 		AccountState.ReadActiveOffline(root);
 		BuildLayout();
@@ -139,776 +129,274 @@ public sealed class MainForm : Form
 		_ = RefreshConnectionStateAsync();
 	}
 
-	protected override void OnPaintBackground(PaintEventArgs e)
-	{
-		base.OnPaintBackground(e);
-		Rectangle bounds = ClientRectangle;
-		if (backgroundImage != null && backgroundImage.Width > 0 && backgroundImage.Height > 0)
-		{
-			double scale = Math.Max((double)bounds.Width / backgroundImage.Width, (double)bounds.Height / backgroundImage.Height);
-			int width = (int)Math.Ceiling(backgroundImage.Width * scale);
-			int height = (int)Math.Ceiling(backgroundImage.Height * scale);
-			Rectangle draw = new Rectangle(bounds.X + (bounds.Width - width) / 2, bounds.Y + (bounds.Height - height) / 2, width, height);
-			e.Graphics.DrawImage(backgroundImage, draw);
-		}
-		using (LinearGradientBrush overlay = new LinearGradientBrush(bounds, Color.FromArgb(224, 8, 10, 18), Color.FromArgb(192, 18, 14, 36), LinearGradientMode.Horizontal))
-		{
-			e.Graphics.FillRectangle(overlay, bounds);
-		}
-		using (LinearGradientBrush leftGlow = new LinearGradientBrush(new Rectangle(0, 0, 12, bounds.Height), Color.FromArgb(180, 126, 99, 255), Color.Transparent, LinearGradientMode.Horizontal))
-		{
-			e.Graphics.FillRectangle(leftGlow, new Rectangle(0, 0, 12, bounds.Height));
-		}
-	}
-
 	private void BuildLayout()
 	{
-		BuildTitleBar();
-
-		TableLayoutPanel shell = new TableLayoutPanel
-		{
-			Dock = DockStyle.Fill,
-			ColumnCount = 2,
-			RowCount = 2,
-			Padding = new Padding(16, 12, 16, 12),
-			BackColor = Color.Transparent
-		};
-		shell.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 236f));
-		shell.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-		shell.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
-		shell.RowStyles.Add(new RowStyle(SizeType.Absolute, 30f));
-		base.Controls.Add(shell);
-
-		ZavCard sidebar = new ZavCard
-		{
-			Dock = DockStyle.Fill,
-			Padding = new Padding(0)
-		};
-		shell.Controls.Add(sidebar, 0, 0);
-		BuildSidebar(sidebar);
-
-		Panel contentHost = new Panel
-		{
-			Dock = DockStyle.Fill,
-			BackColor = Color.Transparent
-		};
-		shell.Controls.Add(contentHost, 1, 0);
-		BuildOverviewPage();
-		BuildSettingsPage();
-		contentHost.Controls.Add(settingsPage);
-		contentHost.Controls.Add(overviewPage);
-
-		Panel footer = new Panel
-		{
-			Dock = DockStyle.Fill,
-			BackColor = Color.Transparent,
-			Padding = new Padding(10, 4, 0, 0)
-		};
-		shell.SetColumnSpan(footer, 2);
-		shell.Controls.Add(footer, 0, 1);
-		status.Dock = DockStyle.Fill;
-		status.TextAlign = ContentAlignment.MiddleLeft;
-		status.BackColor = Color.Transparent;
-		status.ForeColor = Color.FromArgb(164, 174, 193);
-		status.Font = new Font("Segoe UI", 9f);
-		status.Text = "Choose a version or select a profile to get started.";
-		footer.Controls.Add(status);
-	}
-
-	private void BuildSidebar(Panel sidebar)
-	{
-		TableLayoutPanel layout = new TableLayoutPanel
-		{
-			Dock = DockStyle.Fill,
-			ColumnCount = 1,
-			RowCount = 4,
-			BackColor = Color.Transparent,
-			Margin = Padding.Empty
-		};
-		layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-		layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 88f));
-		layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 208f));
-		layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
-		layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 118f));
-		sidebar.Controls.Add(layout);
-
-		Panel brand = new Panel
-		{
-			Dock = DockStyle.Fill,
-			BackColor = Color.Transparent,
-			Margin = Padding.Empty
-		};
-		brand.Controls.Add(new PictureBox
-		{
-			Image = brandLogo,
-			SizeMode = PictureBoxSizeMode.Zoom,
-			Size = new Size(40, 40),
-			Location = new Point(16, 16),
-			BackColor = Color.Transparent
-		});
-		brand.Controls.Add(new Label
-		{
-			Text = "ZAV CLIENT",
-			Font = new Font("Segoe UI Black", 18f, FontStyle.Bold),
-			ForeColor = Color.FromArgb(232, 230, 255),
-			AutoSize = true,
-			Location = new Point(68, 17),
-			BackColor = Color.Transparent
-		});
-		brand.Controls.Add(new Label
-		{
-			Text = "MINECRAFT  /  JAVA EDITION",
-			ForeColor = Color.FromArgb(140, 151, 174),
-			Font = new Font("Segoe UI", 7.5f, FontStyle.Bold),
-			AutoSize = true,
-			Location = new Point(69, 47),
-			BackColor = Color.Transparent
-		});
-		layout.Controls.Add(brand, 0, 0);
-
-		FlowLayoutPanel navPanel = new FlowLayoutPanel
-		{
-			Dock = DockStyle.Fill,
-			FlowDirection = FlowDirection.TopDown,
-			WrapContents = false,
-			BackColor = Color.Transparent,
-			Margin = Padding.Empty,
-			Padding = new Padding(12, 4, 12, 0)
-		};
-		navigation.Add(NavItem("Home", active: true));
-		navigation.Add(NavItem("Profiles", active: false));
-		navigation.Add(NavItem("Modpacks", active: false));
-		navigation.Add(NavItem("Settings", active: false));
-		navigation[0].Click += delegate { ShowPage(0); };
-		navigation[1].Click += delegate { ShowPage(1); };
-		navigation[2].Click += delegate { ShowPage(2); };
-		navigation[3].Click += delegate { ShowPage(3); };
-		foreach (Label item in navigation)
-		{
-			navPanel.Controls.Add(item);
-		}
-		layout.Controls.Add(navPanel, 0, 1);
-
-		Panel accountPanel = new Panel
-		{
-			Dock = DockStyle.Fill,
-			BackColor = Color.Transparent,
-			Margin = Padding.Empty,
-			Padding = new Padding(12, 8, 12, 10)
-		};
-		TableLayoutPanel accountGrid = new TableLayoutPanel
-		{
-			Dock = DockStyle.Fill,
-			ColumnCount = 1,
-			RowCount = 4,
-			BackColor = Color.Transparent,
-			Margin = Padding.Empty
-		};
-		accountGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-		accountGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 1f));
-		accountGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 48f));
-		accountGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 40f));
-		accountGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
-		accountGrid.Controls.Add(new Panel
-		{
-			Dock = DockStyle.Fill,
-			BackColor = Color.FromArgb(48, 42, 76),
-			Margin = Padding.Empty
-		}, 0, 0);
-		account.Dock = DockStyle.Fill;
-		account.TextAlign = ContentAlignment.MiddleLeft;
-		account.BackColor = Color.Transparent;
-		account.ForeColor = Color.FromArgb(224, 228, 240);
-		account.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
-		account.Cursor = Cursors.Hand;
-		account.Click += async delegate { await SignInOrOutAsync(); };
-		accountGrid.Controls.Add(account, 0, 1);
-
-		FlowLayoutPanel accountActions = new FlowLayoutPanel
-		{
-			Dock = DockStyle.Fill,
-			FlowDirection = FlowDirection.LeftToRight,
-			WrapContents = false,
-			BackColor = Color.Transparent,
-			Margin = Padding.Empty
-		};
-		StyleSecondaryButton(signIn, "SIGN IN", 98);
-		signIn.Click += async delegate { await SignInOrOutAsync(); };
-		accountActions.Controls.Add(signIn);
-		StyleSecondaryButton(offline, "OFFLINE", 98);
-		offline.Click += delegate
-		{
-			using OfflineAccountsDialog dialog = new OfflineAccountsDialog(root);
-			dialog.ShowDialog(this);
-			RefreshAccountDisplay();
-			RefreshPlayButton();
-		};
-		accountActions.Controls.Add(offline);
-		accountGrid.Controls.Add(accountActions, 0, 2);
-		accountPanel.Controls.Add(accountGrid);
-		layout.Controls.Add(accountPanel, 0, 3);
-	}
-
-	private void BuildOverviewPage()
-	{
-		overviewPage.BackColor = Color.Transparent;
-		TableLayoutPanel grid = new TableLayoutPanel
-		{
-			Dock = DockStyle.Fill,
-			ColumnCount = 1,
-			RowCount = 4,
-			BackColor = Color.Transparent
-		};
-		grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 126f));
-		grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 180f));
-		grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 58f));
-		grid.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
-		overviewPage.Controls.Add(grid);
-
-		HeroPanel hero = new HeroPanel(backgroundImage ?? brandLogo)
-		{
-			Dock = DockStyle.Fill,
-			Margin = new Padding(0, 0, 0, 10)
-		};
-		hero.Controls.Add(new Label
-		{
-			Text = "ZAV CLIENT",
-			Font = new Font("Segoe UI Black", 27f, FontStyle.Bold),
-			ForeColor = Color.FromArgb(244, 242, 255),
-			AutoSize = true,
-			Location = new Point(26, 20),
-			BackColor = Color.Transparent
-		});
-		hero.Controls.Add(new Label
-		{
-			Text = "Java Edition  ·  Your Minecraft, your way.",
-			Font = new Font("Segoe UI Semibold", 14f, FontStyle.Bold),
-			ForeColor = Color.White,
-			AutoSize = true,
-			Location = new Point(28, 62),
-			BackColor = Color.Transparent
-		});
-		hero.Controls.Add(new Label
-		{
-			Text = "Profiles, mods, and performance controls in one place.",
-			Font = new Font("Segoe UI", 9.5f),
-			ForeColor = Color.FromArgb(210, 214, 231),
-			AutoSize = true,
-			Location = new Point(29, 90),
-			BackColor = Color.Transparent
-		});
-		grid.Controls.Add(hero, 0, 0);
-
-		ZavCard setup = new ZavCard
-		{
-			Dock = DockStyle.Fill,
-			Padding = new Padding(0),
-			Margin = new Padding(0, 0, 0, 10)
-		};
-		TableLayoutPanel setupGrid = new TableLayoutPanel
+		TableLayoutPanel tableLayoutPanel = new TableLayoutPanel
 		{
 			Dock = DockStyle.Fill,
 			ColumnCount = 2,
 			RowCount = 1,
-			Padding = new Padding(22, 16, 22, 16),
-			BackColor = Color.Transparent
+			Padding = new Padding(18)
 		};
-		setupGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 62f));
-		setupGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 38f));
-		Panel setupLeft = new Panel { Dock = DockStyle.Fill, BackColor = Color.Transparent };
-		Panel setupRight = new Panel { Dock = DockStyle.Fill, BackColor = Color.Transparent };
-		setupLeft.Controls.Add(new Label
+		tableLayoutPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 224f));
+		tableLayoutPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+		base.Controls.Add(tableLayoutPanel);
+
+		Panel panel = PanelCard();
+		panel.Dock = DockStyle.Fill;
+		panel.Padding = new Padding(18);
+		tableLayoutPanel.Controls.Add(panel, 0, 0);
+
+		panel.Controls.Add(new PictureBox
 		{
-			Text = "JAVA EDITION  ·  PROFILE",
-			ForeColor = Color.FromArgb(166, 152, 255),
-			Font = new Font("Segoe UI", 8f, FontStyle.Bold),
-			AutoSize = true,
-			Location = new Point(0, 4),
+			Image = brandLogo,
+			SizeMode = PictureBoxSizeMode.Zoom,
+			Size = new Size(42, 42),
+			Location = new Point(13, 14),
 			BackColor = Color.Transparent
 		});
-		setupLeft.Controls.Add(new Label
+		panel.Controls.Add(new Label
+		{
+			Text = "ZAV",
+			Font = new Font("Segoe UI Black", 25f, FontStyle.Bold),
+			ForeColor = Color.FromArgb(224, 222, 255),
+			AutoSize = true,
+			Location = new Point(61, 13)
+		});
+		panel.Controls.Add(new Label
+		{
+			Text = "CLIENT  /  JAVA EDITION",
+			ForeColor = Color.FromArgb(142, 153, 175),
+			Font = new Font("Segoe UI", 8f, FontStyle.Bold),
+			AutoSize = true,
+			Location = new Point(64, 51)
+		});
+
+		FlowLayoutPanel navPanel = new FlowLayoutPanel
+		{
+			Location = new Point(14, 120),
+			Width = 178,
+			Height = 190,
+			FlowDirection = FlowDirection.TopDown,
+			WrapContents = false,
+			BackColor = Color.Transparent
+		};
+		navigation.Add(NavItem("⌂   Overview", active: true));
+		navigation.Add(NavItem("▦   Installations", active: false));
+		navigation.Add(NavItem("⬡   Modpacks", active: false));
+		navigation.Add(NavItem("⚙   Settings", active: false));
+		navigation[0].Click += delegate
+		{
+			ActivateNav(0);
+			SetStatus("Choose a Minecraft version or pick a profile to continue.");
+			launch.Focus();
+		};
+		navigation[1].Click += delegate
+		{
+			ActivateNav(1);
+			SetStatus("Choose a Minecraft version for a new profile, or select an existing profile below.");
+			versions.Focus();
+			versions.DroppedDown = true;
+		};
+		navigation[2].Click += async delegate
+		{
+			ActivateNav(2);
+			await ImportPackAsync();
+		};
+		navigation[3].Click += async delegate
+		{
+			ActivateNav(3);
+			await OpenSettingsAsync();
+		};
+		foreach (Label item in navigation)
+		{
+			navPanel.Controls.Add(item);
+		}
+		panel.Controls.Add(navPanel);
+
+		account.Text = "◉  Microsoft account\n     Not signed in";
+		account.ForeColor = Color.FromArgb(163, 173, 191);
+		account.Font = new Font("Segoe UI", 9f);
+		account.Dock = DockStyle.Bottom;
+		account.Height = 54;
+		account.TextAlign = ContentAlignment.MiddleLeft;
+		account.Cursor = Cursors.Hand;
+		account.Click += async delegate { await SignInOrOutAsync(); };
+		panel.Controls.Add(account);
+
+		TableLayoutPanel content = new TableLayoutPanel
+		{
+			Dock = DockStyle.Fill,
+			ColumnCount = 1,
+			RowCount = 4,
+			Padding = new Padding(24, 10, 4, 8),
+			BackColor = Color.Transparent
+		};
+		content.RowStyles.Add(new RowStyle(SizeType.Absolute, 58f));
+		content.RowStyles.Add(new RowStyle(SizeType.Absolute, 204f));
+		content.RowStyles.Add(new RowStyle(SizeType.Absolute, 78f));
+		content.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+		tableLayoutPanel.Controls.Add(content, 1, 0);
+
+		Panel header = new Panel
+		{
+			Dock = DockStyle.Fill,
+			BackColor = Color.Transparent
+		};
+		header.Controls.Add(new Label
+		{
+			Text = "Your Minecraft, your way.",
+			Font = new Font("Segoe UI Semibold", 19f, FontStyle.Bold),
+			ForeColor = Color.White,
+			AutoSize = true,
+			Location = new Point(0, 7)
+		});
+		signIn.Text = "SIGN IN";
+		signIn.Width = 120;
+		signIn.Height = 40;
+		signIn.Dock = DockStyle.Right;
+		signIn.FlatStyle = FlatStyle.Flat;
+		signIn.FlatAppearance.BorderColor = Color.FromArgb(62, 70, 88);
+		signIn.BackColor = Color.FromArgb(29, 36, 51);
+		signIn.ForeColor = Color.FromArgb(222, 229, 241);
+		signIn.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
+		signIn.Cursor = Cursors.Hand;
+		signIn.Click += async delegate { await SignInOrOutAsync(); };
+		header.Controls.Add(signIn);
+		content.Controls.Add(header, 0, 0);
+
+		Panel hero = PanelCard();
+		hero.Dock = DockStyle.Fill;
+		hero.Padding = new Padding(24);
+		content.Controls.Add(hero, 0, 1);
+		hero.Controls.Add(new Label
+		{
+			Text = "JAVA EDITION  •  PROFILE",
+			ForeColor = Color.FromArgb(166, 152, 255),
+			Font = new Font("Segoe UI", 9f, FontStyle.Bold),
+			AutoSize = true,
+			Location = new Point(23, 18)
+		});
+		hero.Controls.Add(new Label
 		{
 			Text = "Ready for your next world?",
 			ForeColor = Color.White,
-			Font = new Font("Segoe UI Semibold", 19f, FontStyle.Bold),
+			Font = new Font("Segoe UI Semibold", 20f, FontStyle.Bold),
 			AutoSize = true,
-			Location = new Point(0, 27),
-			BackColor = Color.Transparent
+			Location = new Point(20, 45)
 		});
-		setupLeft.Controls.Add(new Label
+		hero.Controls.Add(new Label
 		{
-			Text = "Choose a version, then press Play. Mods stay with their profile.",
+			Text = "Choose a game version. Your mods stay with their profile.",
 			ForeColor = Color.FromArgb(160, 172, 194),
 			AutoSize = true,
-			Location = new Point(1, 64),
-			BackColor = Color.Transparent
-		});
-		setupLeft.Controls.Add(new Label
-		{
-			Text = "VERSION",
-			ForeColor = Color.FromArgb(166, 152, 255),
-			Font = new Font("Segoe UI", 8f, FontStyle.Bold),
-			AutoSize = true,
-			Location = new Point(1, 94),
-			BackColor = Color.Transparent
+			Location = new Point(23, 88)
 		});
 		versions.DropDownStyle = ComboBoxStyle.DropDown;
-		versions.Location = new Point(0, 112);
-		versions.Size = new Size(300, 32);
+		versions.Location = new Point(23, 127);
+		versions.Size = new Size(260, 34);
 		versions.Font = new Font("Segoe UI", 10f);
 		versions.Items.AddRange("1.21.11", "1.21.10", "1.21.8", "1.21.5", "1.21.4", "1.21.1", "1.20.6", "1.20.4", "1.20.1", "1.19.4", "1.18.2", "1.16.5", "Latest release");
 		versions.Text = selectedVersion;
 		versions.SelectedIndexChanged += delegate { selectedVersion = versions.Text; };
 		versions.Leave += delegate { selectedVersion = versions.Text; };
-		setupLeft.Controls.Add(versions);
-		setupGrid.Controls.Add(setupLeft, 0, 0);
+		hero.Controls.Add(versions);
 
-		StylePrimaryButton(launch, "PLAY", 196);
-		launch.Location = new Point(28, 48);
-		setupRight.Controls.Add(launch);
-		setupRight.Controls.Add(new Label
-		{
-			Text = "Microsoft sign-in and offline mode are both saved here.",
-			ForeColor = Color.FromArgb(140, 151, 174),
-			AutoSize = true,
-			MaximumSize = new Size(220, 34),
-			Location = new Point(28, 106),
-			BackColor = Color.Transparent
-		});
-		setupGrid.Controls.Add(setupRight, 1, 0);
-		setup.Controls.Add(setupGrid);
-		grid.Controls.Add(setup, 0, 1);
+		launch.Text = "▶   PLAY";
+		launch.Size = new Size(210, 48);
+		launch.Location = new Point(302, 119);
+		launch.FlatStyle = FlatStyle.Flat;
+		launch.FlatAppearance.BorderSize = 0;
+		launch.BackColor = Color.FromArgb(126, 99, 255);
+		launch.ForeColor = Color.White;
+		launch.Font = new Font("Segoe UI", 11f, FontStyle.Bold);
+		launch.Cursor = Cursors.Hand;
+		launch.Click += async delegate { await PlayAsync(); };
+		hero.Controls.Add(launch);
 
 		FlowLayoutPanel actions = new FlowLayoutPanel
 		{
 			Dock = DockStyle.Fill,
 			FlowDirection = FlowDirection.LeftToRight,
 			WrapContents = false,
-			AutoScroll = true,
 			BackColor = Color.Transparent,
-			Padding = new Padding(2, 6, 0, 0)
+			Padding = new Padding(0, 12, 0, 0)
 		};
-		Button addFabric = ActionButton("Add Fabric profile", 168);
+		Button addFabric = ActionButton("＋  Add Fabric profile", 208);
 		addFabric.Click += async delegate { await InstallFabricAsync(); };
 		actions.Controls.Add(addFabric);
-		importPackButton.Text = "Import modpack";
-		importPackButton.Width = 148;
-		importPackButton.Height = 42;
-		importPackButton.FlatStyle = FlatStyle.Flat;
-		importPackButton.FlatAppearance.BorderColor = Color.FromArgb(62, 70, 88);
-		importPackButton.FlatAppearance.BorderSize = 1;
-		importPackButton.BackColor = Color.FromArgb(29, 36, 51);
-		importPackButton.ForeColor = Color.FromArgb(222, 229, 241);
-		importPackButton.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
-		importPackButton.Cursor = Cursors.Hand;
-		importPackButton.Margin = new Padding(0, 0, 10, 0);
-		importPackButton.Click += async delegate { await ImportPackAsync(); };
-		actions.Controls.Add(importPackButton);
-		Button openFolder = ActionButton("Open game folder", 150);
+		Button importModpack = ActionButton("⇧  Import modpack", 190);
+		importModpack.Click += async delegate { await ImportPackAsync(); };
+		actions.Controls.Add(importModpack);
+		Button openFolder = ActionButton("↗  Open game folder", 190);
 		openFolder.Click += delegate { OpenFolder(); };
 		actions.Controls.Add(openFolder);
-		Button fpsOptions = ActionButton("FPS options", 120);
+		Button fpsOptions = ActionButton("⚡  FPS options", 150);
 		fpsOptions.Click += async delegate { await OptimizeSelectedProfileAsync(); };
 		actions.Controls.Add(fpsOptions);
-		grid.Controls.Add(actions, 0, 2);
+		content.Controls.Add(actions, 0, 2);
 
-		ZavCard profilesCard = new ZavCard
-		{
-			Dock = DockStyle.Fill,
-			Padding = new Padding(0)
-		};
-		profilesCard.Controls.Add(new Label
+		Panel profilesPanel = PanelCard();
+		profilesPanel.Dock = DockStyle.Fill;
+		profilesPanel.Padding = new Padding(20);
+		content.Controls.Add(profilesPanel, 0, 3);
+		profilesPanel.Controls.Add(new Label
 		{
 			Text = "YOUR PROFILES",
 			ForeColor = Color.White,
 			Font = new Font("Segoe UI", 11f, FontStyle.Bold),
 			AutoSize = true,
-			Location = new Point(18, 14),
-			BackColor = Color.Transparent
+			Location = new Point(18, 14)
 		});
-		profilesCard.Controls.Add(new Label
-		{
-			Text = "Select a profile to make it active.",
-			ForeColor = Color.FromArgb(140, 151, 174),
-			Font = new Font("Segoe UI", 8.5f),
-			AutoSize = true,
-			Location = new Point(126, 17),
-			BackColor = Color.Transparent
-		});
-		profiles.Dock = DockStyle.Fill;
-		profiles.Padding = new Padding(16, 40, 16, 12);
-		profiles.BackColor = Color.Transparent;
+		status.Text = "Select a version or import a modpack to get started.";
+		status.ForeColor = Color.FromArgb(164, 174, 193);
+		status.AutoSize = true;
+		status.Location = new Point(18, 41);
+		profilesPanel.Controls.Add(status);
+		profiles.Location = new Point(14, 72);
+		profiles.Size = new Size(760, 250);
+		profiles.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
 		profiles.AutoScroll = true;
 		profiles.FlowDirection = FlowDirection.TopDown;
 		profiles.WrapContents = false;
-		profilesCard.Controls.Add(profiles);
-		grid.Controls.Add(profilesCard, 0, 3);
+		profiles.BackColor = Color.Transparent;
+		profilesPanel.Controls.Add(profiles);
 	}
 
-	private void BuildSettingsPage()
+	private Task OpenSettingsAsync()
 	{
-		settingsPage.Visible = false;
-		settingsPage.BackColor = Color.Transparent;
-		TableLayoutPanel grid = new TableLayoutPanel
-		{
-			Dock = DockStyle.Fill,
-			ColumnCount = 2,
-			RowCount = 2,
-			BackColor = Color.Transparent,
-			Padding = new Padding(0)
-		};
-		grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
-		grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
-		grid.RowStyles.Add(new RowStyle(SizeType.Percent, 50f));
-		grid.RowStyles.Add(new RowStyle(SizeType.Percent, 50f));
-		settingsPage.Controls.Add(grid);
+		string currentKey = ReadCurseForgeApiKey();
+		DialogResult result = MessageBox.Show(
+			this,
+			(currentKey == null) ? "Set up a CurseForge API key? This is needed to install CurseForge packs." : "Change or remove your saved CurseForge API key?",
+			"CurseForge API key",
+			(currentKey == null) ? MessageBoxButtons.YesNo : MessageBoxButtons.YesNoCancel,
+			MessageBoxIcon.Asterisk,
+			MessageBoxDefaultButton.Button1);
 
-		ZavCard launcherCard = CreateSettingsCard("LAUNCHER", "Game preferences");
-		ramAllocation.Minimum = 1024;
-		ramAllocation.Maximum = Math.Max(2048, Math.Min(32768, GetTotalRamMb() - 512));
-		ramAllocation.Increment = 512;
-		ramAllocation.DecimalPlaces = 0;
-		ramAllocation.ThousandsSeparator = true;
-		ramAllocation.Value = LoadRamSetting();
-		ramAllocation.Location = new Point(20, 112);
-		ramAllocation.Size = new Size(150, 30);
-		ramAllocation.BackColor = Color.FromArgb(22, 26, 42);
-		ramAllocation.ForeColor = Color.White;
-		ramAllocation.Font = new Font("Segoe UI", 10f, FontStyle.Bold);
-		ramAllocation.ValueChanged += delegate
+		switch (result)
 		{
-			SaveRamSetting((int)ramAllocation.Value);
-			SetStatus("RAM allocation set to " + ramAllocation.Value.ToString("N0") + " MB. It applies on the next launch.");
-		};
-		launcherCard.Controls.Add(ramAllocation);
-		launcherCard.Controls.Add(new Label
-		{
-			Text = "RAM ALLOCATION",
-			ForeColor = Color.FromArgb(166, 152, 255),
-			Font = new Font("Segoe UI", 8f, FontStyle.Bold),
-			AutoSize = true,
-			Location = new Point(20, 86),
-			BackColor = Color.Transparent
-		});
-		launcherCard.Controls.Add(new Label
-		{
-			Text = "MB",
-			ForeColor = Color.FromArgb(140, 151, 174),
-			AutoSize = true,
-			Location = new Point(178, 118),
-			BackColor = Color.Transparent
-		});
-		string savedApiKey = ReadCurseForgeApiKey() ?? "";
-		launcherCard.Controls.Add(new Label
-		{
-			Text = "CURSEFORGE API KEY  (OPTIONAL)",
-			ForeColor = Color.FromArgb(166, 152, 255),
-			Font = new Font("Segoe UI", 8f, FontStyle.Bold),
-			AutoSize = true,
-			Location = new Point(20, 158),
-			BackColor = Color.Transparent
-		});
-		apiKeyBox.Text = savedApiKey;
-		apiKeyBox.UseSystemPasswordChar = true;
-		apiKeyBox.Location = new Point(20, 182);
-		apiKeyBox.Size = new Size(280, 30);
-		apiKeyBox.BackColor = Color.FromArgb(22, 26, 42);
-		apiKeyBox.ForeColor = Color.White;
-		apiKeyBox.Font = new Font("Segoe UI", 9f);
-		apiKeyBox.Leave += delegate
-		{
-			string value = apiKeyBox.Text.Trim();
-			if (value == savedApiKey)
-			{
-				return;
-			}
-			if (value.Length == 0)
-			{
-				DeleteCurseForgeApiKey();
-				SetStatus("CurseForge API key removed. Everything else stays the same.");
-			}
-			else
-			{
-				SaveCurseForgeApiKey(value);
-				SetStatus("CurseForge API key saved for this Windows account.");
-			}
-			savedApiKey = value;
-		};
-		launcherCard.Controls.Add(apiKeyBox);
-		launcherCard.Controls.Add(new Label
-		{
-			Text = "Encrypted for this Windows account. Only needed for CurseForge modpacks.",
-			ForeColor = Color.FromArgb(128, 139, 160),
-			Font = new Font("Segoe UI", 8f),
-			AutoSize = true,
-			MaximumSize = new Size(290, 30),
-			Location = new Point(20, 218),
-			BackColor = Color.Transparent
-		});
-		grid.Controls.Add(launcherCard, 0, 0);
-
-		ZavCard connectionCard = CreateSettingsCard("CONNECTION", "Network status");
-		settingsConnection.Text = "Checking connection…";
-		settingsConnection.ForeColor = Color.FromArgb(160, 172, 194);
-		settingsConnection.Font = new Font("Segoe UI Semibold", 13f, FontStyle.Bold);
-		settingsConnection.AutoSize = true;
-		settingsConnection.Location = new Point(20, 84);
-		settingsConnection.BackColor = Color.Transparent;
-		connectionCard.Controls.Add(settingsConnection);
-		connectionCard.Controls.Add(new Label
-		{
-			Text = "When Mojang cannot be reached, Zav automatically starts your offline profile. Your Microsoft login stays saved and comes back without another sign-in.",
-			ForeColor = Color.FromArgb(160, 172, 194),
-			Font = new Font("Segoe UI", 9f),
-			AutoSize = true,
-			MaximumSize = new Size(300, 78),
-			Location = new Point(20, 118),
-			BackColor = Color.Transparent
-		});
-		grid.Controls.Add(connectionCard, 1, 0);
-
-		ZavCard accountCard = CreateSettingsCard("ACCOUNT", "Saved sign-in");
-		settingsAccount.Text = "Checking account…";
-		settingsAccount.ForeColor = Color.FromArgb(224, 228, 240);
-		settingsAccount.Font = new Font("Segoe UI", 10f, FontStyle.Bold);
-		settingsAccount.AutoSize = true;
-		settingsAccount.MaximumSize = new Size(300, 54);
-		settingsAccount.Location = new Point(20, 84);
-		settingsAccount.BackColor = Color.Transparent;
-		accountCard.Controls.Add(settingsAccount);
-		accountCard.Controls.Add(new Label
-		{
-			Text = "Use the buttons in the sidebar to switch between Microsoft and offline sessions.",
-			ForeColor = Color.FromArgb(160, 172, 194),
-			Font = new Font("Segoe UI", 9f),
-			AutoSize = true,
-			MaximumSize = new Size(300, 48),
-			Location = new Point(20, 148),
-			BackColor = Color.Transparent
-		});
-		grid.Controls.Add(accountCard, 0, 1);
-
-		ZavCard aboutCard = CreateSettingsCard("ABOUT", "Zav Client");
-		aboutCard.Controls.Add(new Label
-		{
-			Text = "Version 0.7.0\nSelf-contained Windows x64\n\nNo account, token, profile, or world is included in the installer or portable download.",
-			ForeColor = Color.FromArgb(160, 172, 194),
-			Font = new Font("Segoe UI", 9f),
-			AutoSize = true,
-			Location = new Point(20, 84),
-			BackColor = Color.Transparent
-		});
-		grid.Controls.Add(aboutCard, 1, 1);
-	}
-
-	private static ZavCard CreateSettingsCard(string eyebrow, string heading)
-	{
-		ZavCard card = new ZavCard
-		{
-			Dock = DockStyle.Fill,
-			Padding = new Padding(0)
-		};
-		card.Controls.Add(new Label
-		{
-			Text = eyebrow,
-			ForeColor = Color.FromArgb(166, 152, 255),
-			Font = new Font("Segoe UI", 8f, FontStyle.Bold),
-			AutoSize = true,
-			Location = new Point(20, 14),
-			BackColor = Color.Transparent
-		});
-		card.Controls.Add(new Label
-		{
-			Text = heading,
-			ForeColor = Color.White,
-			Font = new Font("Segoe UI Semibold", 16f, FontStyle.Bold),
-			AutoSize = true,
-			Location = new Point(20, 36),
-			BackColor = Color.Transparent
-		});
-		return card;
-	}
-
-	private void ShowPage(int index)
-	{
-		ActivateNav(index);
-		bool settings = index == 3;
-		settingsPage.Visible = settings;
-		overviewPage.Visible = !settings;
-		if (settings)
-		{
-			SetStatus("RAM and the optional CurseForge key are here. Changes save automatically.");
-			ramAllocation.Focus();
+			case DialogResult.Yes:
+				using (SecretPromptDialog prompt = new SecretPromptDialog(
+					"CurseForge API key",
+					"Paste your API key from your CurseForge developer account. Zav encrypts it for this Windows account."))
+				{
+					if (prompt.ShowDialog(this) == DialogResult.OK)
+					{
+						SaveCurseForgeApiKey(prompt.Value);
+						SetStatus("CurseForge API key saved for this Windows account.");
+					}
+				}
+				break;
+			case DialogResult.No:
+				if (currentKey != null)
+				{
+					DeleteCurseForgeApiKey();
+					SetStatus("CurseForge API key removed.");
+				}
+				break;
 		}
-		else if (index == 1)
-		{
-			SetStatus("Select a profile below, or choose a version above to create one.");
-		}
-		else if (index == 2)
-		{
-			SetStatus("Import a Modrinth or CurseForge pack to create a profile.");
-			importPackButton.Focus();
-		}
-		else
-		{
-			SetStatus("Choose a version or select a profile to get started.");
-		}
-	}
-
-	private void BuildTitleBar()
-	{
-		titleBar.Dock = DockStyle.Top;
-		titleBar.Height = 46;
-		titleBar.BackColor = Color.FromArgb(11, 14, 23);
-		Panel left = new Panel
-		{
-			Dock = DockStyle.Left,
-			Width = 420,
-			BackColor = Color.Transparent
-		};
-		left.Controls.Add(new PictureBox
-		{
-			Image = brandLogo,
-			SizeMode = PictureBoxSizeMode.Zoom,
-			Size = new Size(26, 26),
-			Location = new Point(16, 10),
-			BackColor = Color.Transparent
-		});
-		left.Controls.Add(new Label
-		{
-			Text = "ZAV CLIENT",
-			Font = new Font("Segoe UI Black", 11f, FontStyle.Bold),
-			ForeColor = Color.FromArgb(232, 230, 255),
-			AutoSize = true,
-			Location = new Point(50, 14),
-			BackColor = Color.Transparent
-		});
-		connectionBadge.Text = "●  Checking connection…";
-		connectionBadge.ForeColor = Color.FromArgb(160, 172, 194);
-		connectionBadge.Font = new Font("Segoe UI", 8f, FontStyle.Bold);
-		connectionBadge.AutoSize = true;
-		connectionBadge.Location = new Point(176, 16);
-		connectionBadge.BackColor = Color.Transparent;
-		left.Controls.Add(connectionBadge);
-		titleBar.Controls.Add(left);
-
-		FlowLayoutPanel windowButtons = new FlowLayoutPanel
-		{
-			Dock = DockStyle.Right,
-			Width = 144,
-			FlowDirection = FlowDirection.LeftToRight,
-			WrapContents = false,
-			BackColor = Color.Transparent,
-			Margin = Padding.Empty,
-			Padding = Padding.Empty
-		};
-		StyleWindowButton(windowMinimize, "—", Color.FromArgb(126, 99, 255));
-		windowMinimize.Click += delegate { WindowState = FormWindowState.Minimized; };
-		windowButtons.Controls.Add(windowMinimize);
-		StyleWindowButton(windowMaximize, "□", Color.FromArgb(126, 99, 255));
-		windowMaximize.Click += delegate { ToggleMaximize(); };
-		windowButtons.Controls.Add(windowMaximize);
-		StyleWindowButton(windowClose, "×", Color.FromArgb(220, 92, 110));
-		windowClose.Click += delegate { Close(); };
-		windowButtons.Controls.Add(windowClose);
-		titleBar.Controls.Add(windowButtons);
-
-		ApplyTitleDrag(titleBar);
-		base.Controls.Add(titleBar);
-	}
-
-	private void TitleBarMouseDown(object? sender, MouseEventArgs e)
-	{
-		if (e.Button == MouseButtons.Left)
-		{
-			ReleaseCapture();
-			SendMessage(Handle, WM_NCLBUTTONDOWN, HT_CAPTION, 0);
-		}
-	}
-
-	private void ToggleMaximize()
-	{
-		WindowState = (WindowState == FormWindowState.Maximized) ? FormWindowState.Normal : FormWindowState.Maximized;
-		windowMaximize.Text = "□";
-	}
-
-	private static void StyleWindowButton(Button button, string text, Color hoverColor)
-	{
-		button.Text = text;
-		button.Dock = DockStyle.None;
-		button.Size = new Size(46, 46);
-		button.FlatStyle = FlatStyle.Flat;
-		button.FlatAppearance.BorderSize = 0;
-		button.BackColor = Color.FromArgb(11, 14, 23);
-		button.ForeColor = Color.FromArgb(190, 197, 214);
-		button.Font = new Font("Segoe UI", 13f);
-		button.Cursor = Cursors.Hand;
-		button.MouseEnter += delegate
-		{
-			button.BackColor = hoverColor;
-			button.ForeColor = Color.White;
-		};
-		button.MouseLeave += delegate
-		{
-			button.BackColor = Color.FromArgb(11, 14, 23);
-			button.ForeColor = Color.FromArgb(190, 197, 214);
-		};
-	}
-
-	private void ApplyTitleDrag(Control control)
-	{
-		if (control is Button)
-		{
-			return;
-		}
-		control.MouseDown += TitleBarMouseDown;
-		foreach (Control child in control.Controls)
-		{
-			ApplyTitleDrag(child);
-		}
-	}
-
-	private static void StyleSecondaryButton(Button button, string text, int width)
-	{
-		button.Text = text;
-		button.Width = width;
-		button.Height = 40;
-		button.FlatStyle = FlatStyle.Flat;
-		button.FlatAppearance.BorderColor = Color.FromArgb(88, 70, 140);
-		button.FlatAppearance.BorderSize = 1;
-		button.BackColor = Color.FromArgb(29, 32, 52);
-		button.ForeColor = Color.FromArgb(226, 229, 241);
-		button.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
-		button.Cursor = Cursors.Hand;
-		button.Margin = new Padding(0, 5, 10, 0);
-		button.MouseEnter += delegate
-		{
-			button.BackColor = Color.FromArgb(48, 45, 77);
-		};
-		button.MouseLeave += delegate
-		{
-			button.BackColor = Color.FromArgb(29, 32, 52);
-		};
-	}
-
-	private static void StylePrimaryButton(Button button, string text, int width)
-	{
-		button.Text = text;
-		button.Size = new Size(width, 48);
-		button.FlatStyle = FlatStyle.Flat;
-		button.FlatAppearance.BorderSize = 0;
-		button.BackColor = Color.FromArgb(126, 99, 255);
-		button.ForeColor = Color.White;
-		button.Font = new Font("Segoe UI", 11f, FontStyle.Bold);
-		button.Cursor = Cursors.Hand;
-		button.MouseEnter += delegate
-		{
-			button.BackColor = Color.FromArgb(152, 126, 255);
-		};
-		button.MouseLeave += delegate
-		{
-			button.BackColor = Color.FromArgb(126, 99, 255);
-		};
+		return Task.CompletedTask;
 	}
 
 	private static int GetTotalRamMb()
@@ -960,44 +448,39 @@ public sealed class MainForm : Form
 
 	private static Panel PanelCard()
 	{
-		return new ZavCard
+		return new Panel
 		{
-			Padding = new Padding(0)
+			BackColor = Color.FromArgb(22, 28, 41),
+			BorderStyle = BorderStyle.FixedSingle
 		};
 	}
 
 	private static Label NavItem(string text, bool active)
 	{
-		Label item = new Label
+		return new Label
 		{
 			Text = text,
 			AutoSize = false,
-			Width = 212,
-			Height = 40,
+			Width = 172,
+			Height = 43,
 			TextAlign = ContentAlignment.MiddleLeft,
-			Padding = new Padding(14, 0, 0, 0),
+			Padding = new Padding(12, 0, 0, 0),
 			ForeColor = (active ? Color.White : Color.FromArgb(157, 168, 189)),
-			BackColor = (active ? Color.FromArgb(58, 50, 98) : Color.Transparent),
-			Margin = new Padding(0, 0, 0, 8),
-			Font = new Font("Segoe UI", 9.5f, active ? FontStyle.Bold : FontStyle.Regular),
+			BackColor = (active ? Color.FromArgb(48, 45, 77) : Color.Transparent),
+			Margin = new Padding(0, 0, 0, 7),
+			Font = new Font("Segoe UI", 9f, active ? FontStyle.Bold : FontStyle.Regular),
 			Cursor = Cursors.Hand
 		};
-		item.MouseEnter += delegate { item.BackColor = Color.FromArgb(38, 34, 62); };
-		item.MouseLeave += delegate
-		{
-			item.BackColor = (item.Font.Bold ? Color.FromArgb(58, 50, 98) : Color.Transparent);
-		};
-		return item;
 	}
 
 	private void ActivateNav(int selected)
 	{
 		for (int i = 0; i < navigation.Count; i++)
 		{
-			bool flag = i == selected;
-			navigation[i].BackColor = (flag ? Color.FromArgb(58, 50, 98) : Color.Transparent);
-			navigation[i].ForeColor = (flag ? Color.White : Color.FromArgb(157, 168, 189));
-			navigation[i].Font = new Font("Segoe UI", 9.5f, flag ? FontStyle.Bold : FontStyle.Regular);
+			bool active = i == selected;
+			navigation[i].BackColor = (active ? Color.FromArgb(48, 45, 77) : Color.Transparent);
+			navigation[i].ForeColor = (active ? Color.White : Color.FromArgb(157, 168, 189));
+			navigation[i].Font = new Font("Segoe UI", 9f, active ? FontStyle.Bold : FontStyle.Regular);
 		}
 	}
 
@@ -1282,7 +765,7 @@ public sealed class MainForm : Form
 				{
 					try
 					{
-						SetBusy(busy: true, offlineSession ? "Preparing offline game sessionâ€¦" : "Refreshing your Microsoft game sessionâ€¦");
+						SetBusy(busy: true, offlineSession ? "Preparing offline game sessionâ€¦" : "Refreshing your Microsoft game session...");
 						MinecraftLaunchSession session;
 						if (offlineSession)
 						{
@@ -1666,7 +1149,7 @@ public sealed class MainForm : Form
 			try
 			{
 				SetSignInBusy(busy: true);
-				SetStatus("Starting Microsoft sign-inâ€¦");
+				SetStatus("Starting Microsoft sign-in...");
 				MinecraftAccount minecraftAccount = await new AuthService(root, text).SignInAsync(delegate(ZavDeviceCode code)
 				{
 					if (!base.IsDisposed && base.IsHandleCreated)
@@ -1745,7 +1228,7 @@ public sealed class MainForm : Form
 	{
 		MinecraftAccount minecraftAccount = ReadSavedAccount();
 		bool offline = (minecraftAccount != null && minecraftAccount.IsOffline) || !hasInternet;
-		launch.Text = offline ? "â–¶   PLAY (OFFLINE)" : "â–¶   PLAY";
+		launch.Text = offline ? "▶   PLAY (OFFLINE)" : "▶   PLAY";
 	}
 
 	private async Task RefreshConnectionStateAsync()
