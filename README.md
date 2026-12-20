@@ -24,7 +24,7 @@ All local state lives outside the install folder at:
 %APPDATA%\.zavclient\
 ```
 
-The `.gitignore` in this repository excludes those files. The installer and portable package contain only the launcher executable and this readme. Uninstalling Zav Client removes the app and its shortcut, but leaves your game data and saved sign-in intact.
+The `.gitignore` in this repository excludes those files. The installer adds Start Menu and desktop shortcuts and contains only the launcher executable and this readme. Uninstalling Zav Client removes the app and both shortcuts, but leaves your game data and saved sign-in intact.
 
 ## Build from source
 
@@ -42,7 +42,7 @@ gradle clean build --no-daemon
 `build-release.ps1` produces both distributions in `Release\`:
 
 - `ZavClient-Portable.zip` — unzip and run `ZavClient.exe`.
-- `ZavClientSetup.exe` — per-user installer; no administrator rights required.
+- `ZavClientSetup.exe` — per-user installer with Start Menu and desktop shortcuts; no administrator rights required.
 
 Both are self-contained and do not need a .NET runtime installed.
 

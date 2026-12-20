@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Windows.Forms;
 
@@ -53,7 +55,7 @@ internal sealed class InstallerForm : Form
 		});
 		Controls.Add(new Label
 		{
-			Text = "Installs for this Windows user. No administrator rights needed.",
+			Text = "Installs for this Windows user with Start Menu and desktop shortcuts. No administrator rights needed.",
 			ForeColor = Color.FromArgb(160, 172, 194),
 			AutoSize = true,
 			Location = new Point(86, 50)
@@ -106,7 +108,7 @@ internal sealed class InstallerForm : Form
 				{
 					Installer.Launch(folder);
 				}
-				status.Text = "Installed. Your saved Microsoft sign-in and profiles were left untouched.";
+				status.Text = "Installed with Start Menu and desktop shortcuts. Your saved sign-in and profiles were left untouched.";
 			}
 			catch (Exception ex)
 			{
@@ -165,10 +167,8 @@ internal static class Installer
 	public static void Uninstall(string targetDirectory)
 	{
 		string folder = Path.GetFullPath(targetDirectory);
-		string startMenu = Environment.GetFolderPath(Environment.SpecialFolder.StartMenu);
-		if (!string.IsNullOrWhiteSpace(startMenu))
+		foreach (string shortcut in ShortcutPaths())
 		{
-			string shortcut = Path.Combine(startMenu, "Programs", "Zav Client.lnk");
 			if (File.Exists(shortcut))
 			{
 				File.Delete(shortcut);
@@ -201,25 +201,44 @@ internal static class Installer
 
 	private static void CreateShortcut(string targetDirectory)
 	{
-		string? startMenu = Environment.GetFolderPath(Environment.SpecialFolder.StartMenu);
-		if (string.IsNullOrWhiteSpace(startMenu))
+		List<string> paths = ShortcutPaths().ToList();
+		foreach (string path in paths)
 		{
-			return;
+			string? parent = Path.GetDirectoryName(path);
+			if (!string.IsNullOrWhiteSpace(parent))
+			{
+				Directory.CreateDirectory(parent);
+			}
 		}
-		string programs = Path.Combine(startMenu, "Programs");
-		Directory.CreateDirectory(programs);
 		Type? shellType = Type.GetTypeFromProgID("WScript.Shell");
 		if (shellType == null)
 		{
 			return;
 		}
 		object shell = Activator.CreateInstance(shellType)!;
-		object shortcut = shellType.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { Path.Combine(programs, "Zav Client.lnk") })!;
-		Type shortcutType = shortcut.GetType();
-		shortcutType.InvokeMember("TargetPath", BindingFlags.SetProperty, null, shortcut, new object[] { Path.Combine(targetDirectory, ExeName) });
-		shortcutType.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, shortcut, new object[] { targetDirectory });
-		shortcutType.InvokeMember("IconLocation", BindingFlags.SetProperty, null, shortcut, new object[] { Path.Combine(targetDirectory, ExeName) + ",0" });
-		shortcutType.InvokeMember("Description", BindingFlags.SetProperty, null, shortcut, new object[] { "Zav Client" });
-		shortcutType.InvokeMember("Save", BindingFlags.InvokeMethod, null, shortcut, Array.Empty<object>());
+		foreach (string path in paths)
+		{
+			object shortcut = shellType.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { path })!;
+			Type shortcutType = shortcut.GetType();
+			shortcutType.InvokeMember("TargetPath", BindingFlags.SetProperty, null, shortcut, new object[] { Path.Combine(targetDirectory, ExeName) });
+			shortcutType.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, shortcut, new object[] { targetDirectory });
+			shortcutType.InvokeMember("IconLocation", BindingFlags.SetProperty, null, shortcut, new object[] { Path.Combine(targetDirectory, ExeName) + ",0" });
+			shortcutType.InvokeMember("Description", BindingFlags.SetProperty, null, shortcut, new object[] { "Zav Client" });
+			shortcutType.InvokeMember("Save", BindingFlags.InvokeMethod, null, shortcut, Array.Empty<object>());
+		}
+	}
+
+	private static IEnumerable<string> ShortcutPaths()
+	{
+		string startMenu = Environment.GetFolderPath(Environment.SpecialFolder.StartMenu);
+		if (!string.IsNullOrWhiteSpace(startMenu))
+		{
+			yield return Path.Combine(startMenu, "Programs", "Zav Client.lnk");
+		}
+		string desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+		if (!string.IsNullOrWhiteSpace(desktop))
+		{
+			yield return Path.Combine(desktop, "Zav Client.lnk");
+		}
 	}
 }
