@@ -365,37 +365,25 @@ public sealed class MainForm : Form
 
 	private Task OpenSettingsAsync()
 	{
-		string currentKey = ReadCurseForgeApiKey();
-		DialogResult result = MessageBox.Show(
-			this,
-			(currentKey == null) ? "Set up a CurseForge API key? This is needed to install CurseForge packs." : "Change or remove your saved CurseForge API key?",
-			"CurseForge API key",
-			(currentKey == null) ? MessageBoxButtons.YesNo : MessageBoxButtons.YesNoCancel,
-			MessageBoxIcon.Asterisk,
-			MessageBoxDefaultButton.Button1);
-
-		switch (result)
+		using SettingsDialog settings = new SettingsDialog(
+			GetTotalRamMb(),
+			LoadRamSetting(),
+			ReadCurseForgeApiKey() ?? "");
+		if (settings.ShowDialog(this) != DialogResult.OK)
 		{
-			case DialogResult.Yes:
-				using (SecretPromptDialog prompt = new SecretPromptDialog(
-					"CurseForge API key",
-					"Paste your API key from your CurseForge developer account. Zav encrypts it for this Windows account."))
-				{
-					if (prompt.ShowDialog(this) == DialogResult.OK)
-					{
-						SaveCurseForgeApiKey(prompt.Value);
-						SetStatus("CurseForge API key saved for this Windows account.");
-					}
-				}
-				break;
-			case DialogResult.No:
-				if (currentKey != null)
-				{
-					DeleteCurseForgeApiKey();
-					SetStatus("CurseForge API key removed.");
-				}
-				break;
+			return Task.CompletedTask;
 		}
+
+		SaveRamSetting(settings.RamMb);
+		if (settings.ApiKey.Length == 0)
+		{
+			DeleteCurseForgeApiKey();
+		}
+		else
+		{
+			SaveCurseForgeApiKey(settings.ApiKey);
+		}
+		SetStatus("Settings saved. RAM allocation applies the next time a game starts.");
 		return Task.CompletedTask;
 	}
 
